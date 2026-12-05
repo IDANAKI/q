@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>META QUEST 3S — HARDWARE TEST</title>
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#111418;color:#f2f2f2;font:22px/1.45 system-ui,Roboto,Arial,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:24px}
+  h1{font-size:34px;margin:0 0 16px}
+  h2{font-size:30px;margin:8px 0 12px}
+  p,ul,ol{margin:10px 0}
+  li{margin:6px 0}
+  button{font:600 22px system-ui,Roboto,Arial,sans-serif;min-height:72px;padding:12px 22px;margin:8px 8px 8px 0;
+    border:2px solid #56606c;border-radius:12px;background:#252b33;color:#fff;cursor:pointer}
+  button:hover{border-color:#8ab4ff;background:#303845}
+  button:disabled{opacity:.35;cursor:default}
+  button.primary{background:#1d5fd0;border-color:#4d8dff}
+  button.ok.sel{background:#1c7c3c;border-color:#4ade80}
+  button.bad.sel{background:#a62b2b;border-color:#ff7b7b}
+  button.na.sel{background:#7a5b12;border-color:#fbbf24}
+  .menu button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:10px 0}
+  .badge{font-size:18px;padding:6px 12px;border-radius:8px;background:#444c56;white-space:nowrap;margin-left:12px}
+  .badge.ok{background:#1c7c3c}.badge.bad{background:#a62b2b}.badge.na{background:#7a5b12}
+  .screen{display:none}.screen.active{display:block}
+  .box{background:#1b2027;border-radius:12px;padding:14px 18px;margin:14px 0}
+  .warn{background:#4a3a0e;border:2px solid #b98a12}
+  .err{background:#4a1616;border:2px solid #c44}
+  .mark{border-top:2px solid #333c47;margin-top:22px;padding-top:12px}
+  input[type=range]{width:min(420px,100%);height:48px;vertical-align:middle}
+  .meter{height:34px;background:#000;border:2px solid #56606c;border-radius:8px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:#4ade80}
+  table{width:100%;border-collapse:collapse}
+  td,th{border:1px solid #3a434f;padding:12px;text-align:left}
+  .hidden{display:none!important}
+  #flat{position:fixed;inset:0;z-index:99;display:none;cursor:none;touch-action:none}
+  #flat.on{display:block}
+  #xrCanvas{position:fixed;width:1px;height:1px;left:-10px;top:-10px}
+</style>
+</head>
+<body>
+<main>
+  <div id="topWarn" class="box warn hidden"></div>
+
+  <section class="screen active" id="s-home">
+    <h1>META QUEST 3S — HARDWARE TEST</h1>
+    <div class="menu" id="menu"></div>
+    <div class="box" id="env"></div>
+  </section>
+
+  <section class="screen" id="s-display">
+    <button data-go="home">← Главное меню</button>
+    <h2>1. Тест дисплея</h2>
+    <p>Если контроллеры не отвечают, выйти из любого VR-режима можно через кнопку Meta (меню Quest).</p>
+    <p>Порядок: чёрный, белый, красный, зелёный, синий, серый, градиент, шахматы, обратные шахматы.</p>
+    <div class="box">
+      <b>Управление в VR</b> (на цвете нет никакого текста, запомните):
+      <ul>
+        <li><b>Курок, A или X</b> — следующий цвет</li>
+        <li><b>Стик влево / вправо</b> — назад / вперёд</li>
+        <li><b>Grip (боковая кнопка)</b> — оба глаза → только левый → только правый</li>
+        <li><b>Нажатие на стик</b> — включить / выключить авто</li>
+        <li><b>B или Y</b> — выход</li>
+      </ul>
+    </div>
+    <p>Что искать: чёрные или цветные точки, полосы, пятна, неравномерную яркость. Мусор на линзах не двигается вместе с цветом: протрите линзы сухой микрофиброй.</p>
+    <p>
+      <label><input type="checkbox" id="autoOn" style="width:28px;height:28px;vertical-align:middle"> Авто-переключение</label><br>
+      Задержка: <input type="range" id="autoDelay" min="2" max="15" value="4"> <b id="autoDelayVal">4 с</b>
+    </p>
+    <button class="primary" id="vrDisplay">Запустить в VR (на весь обзор)</button>
+    <button id="flatDisplay">Запасной режим: окно браузера</button>
+    <p style="font-size:18px;color:#bbb">Запасной режим не заполняет весь обзор. Переключение — коротким нажатием, выход — удерживать нажатие 1,5 с.</p>
+    <div class="mark" data-mark="display:Дисплеи"></div>
+  </section>
+
+  <section class="screen" id="s-audio">
+    <button data-go="home">← Главное меню</button>
+    <h2>2. Тест динамиков</h2>
+    <p>Смотрите прямо на середину этого окна. Тихий мягкий тон 440 Гц.</p>
+    <p>Громкость в приложении: <input type="range" id="vol" min="5" max="100" value="25"> <b id="volVal">25%</b></p>
+    <button id="aL">🔈 Левый</button>
+    <button id="aR">Правый 🔈</button>
+    <button id="aB">Оба</button>
+    <button id="aS">Левый → пауза → правый</button>
+    <button id="aStop">Стоп</button>
+    <div class="box" id="audioState">Звук не воспроизводится.</div>
+    <p>Что слушать: тон есть, он идёт с нужной стороны, нет хрипа, дребезга и треска. Quest Browser может «привязывать» звук к положению окна, а динамики открытые: другое ухо тоже немного слышит.</p>
+    <div class="mark" data-mark="left:Левый динамик"></div>
+    <div class="mark" data-mark="right:Правый динамик"></div>
+  </section>
+
+  <section class="screen" id="s-mic">
+    <button data-go="home">← Главное меню</button>
+    <h2>3. Тест микрофона</h2>
+    <p>Нажмите «Начать запись», разрешите микрофон и скажите несколько слов. Запись остаётся только в памяти страницы (максимум 30 с).</p>
+    <button class="primary" id="recStart">● Начать запись</button>
+    <button id="recStop" disabled>■ Остановить</button>
+    <button id="recPlay" disabled>▶ Прослушать</button>
+    <button id="recDel" disabled>Удалить запись</button>
+    <div class="box" id="micState">Запись не идёт.</div>
+    <div>Таймер: <b id="recTime">0.0 с</b> · Уровень входа:</div>
+    <div class="meter"><i id="level"></i></div>
+    <div class="mark" data-mark="mic:Микрофон"></div>
+  </section>
+
+  <section class="screen" id="s-tracking">
+    <button data-go="home">← Главное меню</button>
+    <h2>4. Тест трекинга шлема</h2>
+    <p>В VR появятся куб, оси, сетка пола и панель с цифрами. Они должны стоять на месте, пока вы:</p>
+    <ol>
+      <li>поворачиваете голову влево и вправо;</li>
+      <li>смотрите вверх и вниз;</li>
+      <li>наклоняете голову к плечам;</li>
+      <li>делаете шаг вперёд-назад и приседаете.</li>
+    </ol>
+    <p>Выход — <b>B или Y</b>. Нужен свет в помещении: в темноте трекинг теряется и на исправном шлеме.</p>
+    <button class="primary" id="vrTracking">Запустить в VR</button>
+    <div class="box" id="trackingState">Тест ещё не запускался.</div>
+    <div class="mark" data-mark="tracking:Трекинг головы"></div>
+  </section>
+
+  <section class="screen" id="s-controllers">
+    <button data-go="home">← Главное меню</button>
+    <h2>5. Тест контроллеров</h2>
+    <p>В VR нажмите всё по очереди: курки, grip, A, B, X, Y, нажатия стиков; стики отклоните во все четыре стороны. Проверенное загорается зелёным. При нажатии курка контроллер должен вибрировать.</p>
+    <p>Подвигайте контроллерами: цветные кубики должны следовать за руками без рывков.</p>
+    <p>Выход — <b>удерживать любую из A / B / X / Y 2 секунды</b>.</p>
+    <button class="primary" id="vrControllers">Запустить в VR</button>
+    <div class="box" id="ctrlState">Тест ещё не запускался.</div>
+    <div class="box">Кнопки <b>Meta</b> (правый) и <b>☰</b> (левый) проверьте вручную: они системные, и страница может их не получать. Meta открывает меню Quest.</div>
+    <div class="mark" data-mark="controllers:Контроллеры"></div>
+  </section>
+
+  <section class="screen" id="s-pass">
+    <button data-go="home">← Главное меню</button>
+    <h2>6. Камеры / Passthrough</h2>
+    <p>Страница не диагностирует камеры, это проверка глазами. Кнопка ниже открывает режим смешанной реальности. Выход — <b>B или Y</b>.</p>
+    <button class="primary" id="arPass">Открыть Passthrough</button>
+    <div class="box" id="passState">Если кнопка не работает, включите Passthrough штатно: дважды коснитесь боковой стороны шлема (если функция включена в настройках) или через меню Quest.</div>
+    <ul>
+      <li>Изображение с камер есть в обоих глазах (закройте их по очереди).</li>
+      <li>Нет крупных чёрных пятен и постоянных артефактов.</li>
+      <li>Картинка не пропадает и не замирает при повороте головы.</li>
+      <li>Лёгкое зерно и искажения возле рук — обычное дело для этой модели.</li>
+    </ul>
+    <div class="mark" data-mark="pass:Passthrough"></div>
+  </section>
+
+  <section class="screen" id="s-result">
+    <button data-go="home">← Главное меню</button>
+    <h2>7. Итоговый результат</h2>
+    <div class="box" id="verdict"></div>
+    <table><thead><tr><th>Компонент</th><th>Результат</th></tr></thead><tbody id="resBody"></tbody></table>
+    <p>Результат меняется кнопками внизу каждого теста.</p>
+    <div class="box">Проверьте руками (страница этого не видит): комплект и серийный номер на коробке, царапины на линзах и корпусе, зарядка по USB-C, кнопки громкости и питания, ремни.</div>
+    <button id="reset">Сбросить все результаты</button>
+  </section>
+</main>
+<div id="flat"></div>
+<canvas id="xrCanvas"></canvas>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- Результаты и навигация ---------- */
+const ITEMS = [['display','Дисплеи'],['left','Левый динамик'],['right','Правый динамик'],['mic','Микрофон'],
+  ['tracking','Трекинг головы'],['controllers','Контроллеры'],['pass','Passthrough']];
+const MENU = [['display','1. Тест дисплея',['display']],['audio','2. Тест динамиков',['left','right']],
+  ['mic','3. Тест микрофона',['mic']],['tracking','4. Тест трекинга',['tracking']],
+  ['controllers','5. Тест контроллеров',['controllers']],['pass','6. Камеры / Passthrough',['pass']],
+  ['result','7. Итоговый результат',null]];
+const LABEL = {none:'Не проверено', ok:'Проверено', bad:'Обнаружена проблема', na:'Недоступно'};
+const label = (k, st) => k === 'pass' && st === 'ok' ? 'Проверено вручную' : LABEL[st];
+const KEY = 'q3s-results';
+let results = {};
+try { results = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(results)); } catch(e) {} };
+const status = k => results[k] || 'none';
+
+function combined(keys){
+  const s = keys.map(status);
+  if (s.includes('bad')) return 'bad';
+  if (s.includes('none')) return 'none';
+  return s.includes('na') ? 'na' : 'ok';
+}
+function render(){
+  $('menu').innerHTML = '';
+  for (const [id, title, keys] of MENU){
+    const b = document.createElement('button');
+    const st = keys ? combined(keys) : null;
+    b.innerHTML = '<span>'+title+'</span>' + (st ? '<span class="badge '+st+'">'+LABEL[st]+'</span>' : '');
+    b.onclick = () => go(id);
+    $('menu').appendChild(b);
+  }
+  document.querySelectorAll('[data-mark]').forEach(el => {
+    const [key, name] = el.dataset.mark.split(':');
+    el.innerHTML = '<b>Отметить: '+name+'</b><br>';
+    for (const [val, text] of [['ok','✔ В порядке'],['bad','✖ Проблема'],['na','Недоступно'],['none','Сбросить']]){
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.className = val + (status(key) === val && val !== 'none' ? ' sel' : '');
+      b.onclick = () => { results[key] = val; save(); render(); };
+      el.appendChild(b);
+    }
+  });
+  $('resBody').innerHTML = ITEMS.map(([k,n]) =>
+    '<tr><td>'+n+'</td><td><span class="badge '+status(k)+'">'+label(k, status(k))+'</span></td></tr>').join('');
+  const all = ITEMS.map(i => status(i[0]));
+  const count = v => all.filter(s => s === v).length;
+  const v = $('verdict');
+  v.className = 'box' + (count('bad') ? ' err' : (count('none') || count('na')) ? ' warn' : '');
+  v.textContent = count('bad') ? 'Есть проблемы: ' + count('bad') + '. Зафиксируйте их до получения товара.'
+    : count('none') ? 'Проверка не закончена. Не проверено пунктов: ' + count('none') + '.'
+    : count('na') ? 'Проблем не отмечено, но часть пунктов проверить не удалось: ' + count('na') + '.'
+    : 'Все пункты отмечены вами как проверенные.';
+}
+function go(id){
+  stopSound(); stopMic();
+  if (player) player.pause();
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 's-'+id));
+  render(); window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+$('reset').onclick = () => { results = {}; save(); render(); };
+
+/* ---------- Звук ---------- */
+let actx = null, voices = [], soundTimer = 0;
+const AC = window.AudioContext || window.webkitAudioContext;
+function audioCtx(){
+  if (!AC) return null;
+  if (!actx) actx = new AC();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+$('vol').oninput = () => {
+  $('volVal').textContent = $('vol').value + '%';
+  voices.forEach(v => v.master.gain.setTargetAtTime($('vol').value/100*0.6, actx.currentTime, 0.05));
+};
+function stopSound(){
+  clearTimeout(soundTimer);
+  for (const v of voices){
+    try {
+      const t = actx.currentTime;
+      v.master.gain.cancelScheduledValues(t);
+      v.master.gain.setTargetAtTime(0, t, 0.02);
+      v.osc.stop(t + 0.15);
+    } catch(e) {}
+  }
+  voices = [];
+  if ($('audioState')) $('audioState').textContent = 'Звук не воспроизводится.';
+}
+// channels: [0] левый, [1] правый, [0,1] оба. Второй канал остаётся в полной тишине.
+function tone(channels, delay){
+  const t = actx.currentTime + delay, dur = 1.5;
+  const osc = actx.createOscillator(), env = actx.createGain(), master = actx.createGain();
+  const merger = actx.createChannelMerger(2);
+  osc.type = 'sine'; osc.frequency.value = 440;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(1, t + 0.25);
+  env.gain.setValueAtTime(1, t + dur - 0.35);
+  env.gain.linearRampToValueAtTime(0, t + dur);
+  master.gain.value = $('vol').value/100*0.6;
+  osc.connect(env); env.connect(master);
+  channels.forEach(c => master.connect(merger, 0, c));
+  merger.connect(actx.destination);
+  osc.start(t); osc.stop(t + dur + 0.05);
+  voices.push({osc, master});
+}
+function play(list, text){
+  if (!audioCtx()){ $('audioState').textContent = 'Браузер не поддерживает Web Audio API.'; return; }
+  stopSound();
+  list.forEach(([ch, d]) => tone(ch, d));
+  $('audioState').textContent = text;
+  const total = Math.max(...list.map(x => x[1])) + 1.6;
+  soundTimer = setTimeout(stopSound, total*1000);
+}
+$('aL').onclick = () => play([[[0],0]], 'Играет ЛЕВЫЙ канал…');
+$('aR').onclick = () => play([[[1],0]], 'Играет ПРАВЫЙ канал…');
+$('aB').onclick = () => play([[[0,1],0]], 'Играют ОБА канала…');
+$('aS').onclick = () => play([[[0],0],[[1],2.2]], 'Сначала левый, потом правый…');
+$('aStop').onclick = stopSound;
+
+/* ---------- Микрофон ---------- */
+let stream = null, recorder = null, chunks = [], recUrl = null, player = null;
+let micTimer = 0, micSource = null, analyser = null, peak = 0, micToken = 0;
+function micMsg(text, bad){ $('micState').textContent = text; $('micState').className = 'box' + (bad ? ' err' : ''); }
+function releaseMic(){
+  clearInterval(micTimer);
+  if (micSource){ micSource.disconnect(); micSource = null; }
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $('level').style.width = '0';
+  $('recStart').disabled = false; $('recStop').disabled = true;
+}
+function stopMic(){
+  micToken++;
+  if (recorder && recorder.state !== 'inactive'){ recorder.stop(); micMsg('Запись остановлена при выходе из теста.'); }
+  else if (stream === null && $('recStart').disabled) micMsg('Запись не идёт.');
+  releaseMic();
+}
+function deleteRec(){
+  if (player){ player.pause(); player = null; }
+  if (recUrl){ URL.revokeObjectURL(recUrl); recUrl = null; }
+  chunks = [];
+  $('recPlay').disabled = $('recDel').disabled = true;
+}
+$('recStart').onclick = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return micMsg('Браузер не даёт доступ к микрофону (нужна страница по HTTPS). Проверка не выполнена.', true);
+  if (!window.MediaRecorder)
+    return micMsg('Браузер не поддерживает MediaRecorder. Проверка записи не выполнена.', true);
+  stopSound(); deleteRec();
+  const token = ++micToken;
+  $('recStart').disabled = true;
+  micMsg('Ждём разрешения на микрофон…');
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){
+    if (token !== micToken) return;
+    $('recStart').disabled = false;
+    const why = e.name === 'NotAllowedError' ? 'Доступ запрещён. Разрешите микрофон в настройках сайта.'
+      : e.name === 'NotFoundError' ? 'Микрофон не найден.' : 'Ошибка: ' + e.name;
+    return micMsg(why + ' Проверка не выполнена.', true);
+  }
+  if (token !== micToken){ s.getTracks().forEach(t => t.stop()); return; }
+  stream = s; chunks = []; peak = 0;
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const rec = recorder, myChunks = chunks;
+    recorder.onstop = () => {
+      if (chunks !== myChunks || !myChunks.length) return;
+      recUrl = URL.createObjectURL(new Blob(myChunks, {type: rec.mimeType}));
+      $('recPlay').disabled = $('recDel').disabled = false;
+    };
+    recorder.start(250);
+  } catch(e){ releaseMic(); return micMsg('Не удалось начать запись: ' + e.name, true); }
+  let data = null;
+  try {
+    audioCtx();
+    analyser = actx.createAnalyser(); analyser.fftSize = 1024;
+    micSource = actx.createMediaStreamSource(stream);
+    micSource.connect(analyser);
+    data = new Uint8Array(analyser.fftSize);
+  } catch(e) {}
+  $('recStop').disabled = false;
+  micMsg('● ИДЁТ ЗАПИСЬ — говорите.');
+  const t0 = performance.now();
+  micTimer = setInterval(() => {
+    const sec = (performance.now() - t0)/1000;
+    $('recTime').textContent = sec.toFixed(1) + ' с';
+    if (data){
+      analyser.getByteTimeDomainData(data);
+      let m = 0; for (const v of data) m = Math.max(m, Math.abs(v-128)/128);
+      peak = Math.max(peak, m);
+      $('level').style.width = Math.min(100, m*200) + '%';
+    }
+    if (sec >= 30) $('recStop').click();
+  }, 80);
+  $('recStop').onclick = () => {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    releaseMic();
+    const silent = data && peak < 0.02;
+    micMsg(silent ? 'Запись окончена, но входного сигнала почти не было. Повторите и говорите громче.'
+                  : 'Запись готова. Прослушайте её.', silent);
+  };
+};
+$('recPlay').onclick = () => {
+  if (!recUrl) return;
+  if (player) player.pause();
+  player = new Audio(recUrl);
+  player.onended = () => micMsg('Воспроизведение окончено.');
+  player.play().then(() => micMsg('▶ Воспроизведение…')).catch(e => micMsg('Не удалось воспроизвести: ' + e.name, true));
+};
+$('recDel').onclick = () => { deleteRec(); $('recTime').textContent = '0.0 с'; micMsg('Запись удалена.'); };
+window.addEventListener('pagehide', () => { stopMic(); stopSound(); deleteRec(); });
+
+/* ---------- Паттерны дисплея ---------- */
+const PATTERNS = ['#000000','#FFFFFF','#FF0000','#00FF00','#0000FF','#808080','gradient','check','check2'];
+$('autoDelay').oninput = () => $('autoDelayVal').textContent = $('autoDelay').value + ' с';
+const wrap = i => (i + PATTERNS.length) % PATTERNS.length;
+
+/* Запасной режим в окне */
+let flatIdx = 0, flatAuto = 0, holdTimer = 0, held = false;
+function flatPaint(){
+  const p = PATTERNS[flatIdx], el = $('flat');
+  el.style.background = p === 'gradient' ? 'linear-gradient(90deg,#000,#fff)'
+    : p === 'check' ? 'repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/128px 128px'
+    : p === 'check2' ? 'repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/128px 128px' : p;
+}
+function flatClose(){
+  clearInterval(flatAuto); clearTimeout(holdTimer);
+  $('flat').classList.remove('on');
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+$('flatDisplay').onclick = () => {
+  flatIdx = 0; flatPaint(); $('flat').classList.add('on');
+  if ($('flat').requestFullscreen) $('flat').requestFullscreen().catch(()=>{});
+  if ($('autoOn').checked) flatAuto = setInterval(() => { flatIdx = wrap(flatIdx+1); flatPaint(); }, $('autoDelay').value*1000);
+};
+$('flat').onpointerdown = () => { held = false; holdTimer = setTimeout(() => { held = true; flatClose(); }, 1500); };
+$('flat').onpointerup = () => { clearTimeout(holdTimer); if (!held){ flatIdx = wrap(flatIdx+1); flatPaint(); } };
+$('flat').onpointercancel = () => clearTimeout(holdTimer);
+$('flat').oncontextmenu = e => e.preventDefault();
+document.addEventListener('keydown', e => { if (e.key === 'Escape') flatClose(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('flat').classList.contains('on')) flatClose(); });
+
+/* ---------- WebGL (без библиотек) ---------- */
+let gl = null, G = null;
+function shader(vs, fs){
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs],[gl.FRAGMENT_SHADER, fs]]){
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function buffer(arr){ const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; }
+function initGL(){
+  if (gl && !gl.isContextLost()) return;
+  gl = $('xrCanvas').getContext('webgl', {xrCompatible:true, antialias:false, alpha:true});
+  if (!gl) throw new Error('WebGL недоступен');
+  G = {};
+  G.solid = shader('attribute vec3 p;uniform mat4 m;void main(){gl_Position=m*vec4(p,1.);}',
+    'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}');
+  G.tex = shader('attribute vec3 p;uniform mat4 m;varying vec2 uv;void main(){uv=vec2(p.x+.5,.5-p.y);gl_Position=m*vec4(p,1.);}',
+    'precision mediump float;uniform sampler2D t;varying vec2 uv;void main(){gl_FragColor=texture2D(t,uv);}');
+  G.pat = shader('attribute vec3 p;void main(){gl_Position=vec4(p.xy,0.,1.);}',
+    'precision highp float;uniform int mode;uniform vec4 vp;void main(){vec2 f=gl_FragCoord.xy-vp.xy;' +
+    'if(mode==0){gl_FragColor=vec4(vec3(f.x/vp.z),1.);}else{float c=mod(floor(f.x/64.)+floor(f.y/64.),2.);' +
+    'if(mode==2)c=1.-c;gl_FragColor=vec4(vec3(c),1.);}}');
+  const v = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(a => a.map(x => x*0.5));
+  const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[1,2,6,5],[0,3,7,4]];
+  G.faces = faces.map(f => buffer([f[0],f[1],f[2],f[0],f[2],f[3]].flatMap(i => v[i])));
+  G.edges = buffer([0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7].flatMap(i => v[i]));
+  const grid = [];
+  for (let i=-6;i<=6;i++){ const a=i*0.5; grid.push(a,0,-3, a,0,3, -3,0,a, 3,0,a); }
+  G.grid = buffer(grid); G.gridN = grid.length/3;
+  G.axis = [buffer([0,0,0,0.5,0,0]), buffer([0,0,0,0,0.5,0]), buffer([0,0,0,0,0,0.5])];
+  G.quad = buffer([-0.5,-0.5,0, 0.5,-0.5,0, 0.5,0.5,0, -0.5,-0.5,0, 0.5,0.5,0, -0.5,0.5,0]);
+  G.screen = buffer([-1,-1,0, 1,-1,0, 1,1,0, -1,-1,0, 1,1,0, -1,1,0]);
+  G.canvas = document.createElement('canvas'); G.canvas.width = 1024; G.canvas.height = 768;
+  G.ctx = G.canvas.getContext('2d');
+  G.texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, G.texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+function mul(a,b){ const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o; }
+// матрица: позиция, поворот вокруг Y, масштаб
+function model(x,y,z,yaw,sx,sy,sz){ const c = Math.cos(yaw), s = Math.sin(yaw);
+  return new Float32Array([c*sx,0,-s*sx,0, 0,sy,0,0, s*sz,0,c*sz,0, x,y,z,1]); }
+function attrib(prog, buf){
+  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  const loc = gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+}
+function solid(buf, mode, count, mvp, color){
+  attrib(G.solid, buf);
+  gl.uniformMatrix4fv(gl.getUniformLocation(G.solid,'m'), false, mvp);
+  gl.uniform3fv(gl.getUniformLocation(G.solid,'c'), color);
+  gl.drawArrays(mode, 0, count);
+}
+function panel(mvp){
+  attrib(G.tex, G.quad);
+  gl.bindTexture(gl.TEXTURE_2D, G.texture);
+  gl.uniformMatrix4fv(gl.getUniformLocation(G.tex,'m'), false, mvp);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+function uploadPanel(){ gl.bindTexture(gl.TEXTURE_2D, G.texture); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,G.canvas); }
+
+/* ---------- Сессия WebXR ---------- */
+let xr = null; // текущий тест
+async function startXR(mode, kind, errBox){
+  const fail = t => { errBox.textContent = t; errBox.className = 'box err'; };
+  if (xr) return;
+  if (!navigator.xr) return fail('WebXR недоступен в этом браузере или страница открыта не по HTTPS. ' + fallbackText(kind));
+  stopSound(); stopMic();
+  let session;
+  try { session = await navigator.xr.requestSession(mode, {optionalFeatures:['local-floor']}); }
+  catch(e){ return fail('Не удалось запустить режим (' + e.name + '). ' + fallbackText(kind)); }
+  const state = {session, kind, frames:0, prev:{}, errBox, lastDraw:0};
+  xr = state;
+  session.addEventListener('end', () => { xr = null; finish(state); });
+  try {
+    initGL();
+    await gl.makeXRCompatible();
+    let scale = 1;
+    if (XRWebGLLayer.getNativeFramebufferScaleFactor) scale = XRWebGLLayer.getNativeFramebufferScaleFactor(session);
+    state.layer = new XRWebGLLayer(session, gl, {antialias: kind !== 'display', framebufferScaleFactor: kind === 'display' ? scale : 1, alpha:true});
+    if ('fixedFoveation' in state.layer) { try { state.layer.fixedFoveation = 0; } catch(e) {} }
+    session.updateRenderState({baseLayer: state.layer});
+    try { state.space = await session.requestReferenceSpace('local-floor'); state.floor = 0; }
+    catch(e) { state.space = await session.requestReferenceSpace('local'); state.floor = -1.5; }
+  } catch(e){
+    state.error = 'Ошибка запуска графики: ' + e.message;
+    session.end(); return;
+  }
+  if (kind === 'display') Object.assign(state, {idx:0, eye:0, auto:$('autoOn').checked, delay:$('autoDelay').value*1000, next:0, seen:new Set()});
+  if (kind === 'tracking') Object.assign(state, {anchor:null, jumps:0, lost:0, last:null, range:{yaw:[0,0],pitch:[0,0],roll:[0,0],x:[0,0],y:[0,0],z:[0,0]}, fps:0, fpsN:0, fpsT:0});
+  if (kind === 'controllers') Object.assign(state, {anchor:null, done:{left:new Set(), right:new Set()}, found:new Set(), hold:0, extra:new Set()});
+  // жест щипком, когда контроллеров нет (управление руками)
+  session.addEventListener('select', e => {
+    if (xr === state && kind === 'display' && !e.inputSource.gamepad) { state.idx = wrap(state.idx+1); state.next = 0; }
+  });
+  session.requestAnimationFrame(onFrame);
+}
+function fallbackText(kind){
+  return kind === 'display' ? 'Используйте запасной режим.'
+    : kind === 'tracking' ? 'Проверьте трекинг в домашней среде Quest.'
+    : kind === 'controllers' ? 'Проверьте контроллеры в меню Quest: наведение, все кнопки и стики.'
+    : 'Включите Passthrough штатными средствами Quest.';
+}
+// Нажатия «по фронту»: удерживаемая с момента входа кнопка не считается
+function edges(state){
+  const out = [];
+  for (const src of state.session.inputSources){
+    const gp = src.gamepad; if (!gp) continue;
+    const h = src.handedness;
+    const now = gp.buttons.map(b => b.pressed);
+    const ax = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
+    now.push(ax < -0.7, ax > 0.7);
+    const prev = state.prev[h];
+    const down = i => prev && now[i] && !prev[i];
+    out.push({src, gp, h, down, L: down(gp.buttons.length), R: down(gp.buttons.length+1)});
+    state.prev[h] = now;
+  }
+  return out;
+}
+function onFrame(time, frame){
+  const s = xr; if (!s || frame.session !== s.session) return;
+  s.session.requestAnimationFrame(onFrame);
+  const pose = frame.getViewerPose(s.space);
+  s.frames++;
+  const input = edges(s);
+  if (s.kind !== 'controllers' && input.some(i => i.down(5))) { s.session.end(); return; }
+  const fb = s.layer.framebuffer;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  if (!pose){ if (s.kind === 'tracking') s.lost++; return; }
+  if (s.kind === 'display') drawDisplay(s, time, pose, input);
+  else if (s.kind === 'pass'){ gl.disable(gl.SCISSOR_TEST); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  else drawScene(s, time, frame, pose, input);
+}
+function drawDisplay(s, time, pose, input){
+  for (const i of input){
+    if (i.down(0) || i.down(4) || i.R) { s.idx = wrap(s.idx+1); s.next = 0; }
+    if (i.L) { s.idx = wrap(s.idx-1); s.next = 0; }
+    if (i.down(1)) s.eye = (s.eye+1) % 3;
+    if (i.down(3)) { s.auto = !s.auto; s.next = 0; }
+  }
+  if (s.auto){ if (!s.next) s.next = time + s.delay; else if (time >= s.next){ s.idx = wrap(s.idx+1); s.next = time + s.delay; } }
+  s.seen.add(s.idx);
+  const p = PATTERNS[s.idx];
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.DITHER); gl.enable(gl.SCISSOR_TEST);
+  for (const view of pose.views){
+    const v = s.layer.getViewport(view);
+    gl.viewport(v.x,v.y,v.width,v.height); gl.scissor(v.x,v.y,v.width,v.height);
+    const hidden = (s.eye === 1 && view.eye === 'right') || (s.eye === 2 && view.eye === 'left');
+    const solidColor = hidden ? '#000000' : p[0] === '#' ? p : '#000000';
+    const rgb = [1,3,5].map(k => parseInt(solidColor.substr(k,2),16)/255);
+    gl.clearColor(rgb[0],rgb[1],rgb[2],1); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!hidden && p[0] !== '#'){
+      attrib(G.pat, G.screen);
+      gl.uniform1i(gl.getUniformLocation(G.pat,'mode'), p === 'gradient' ? 0 : p === 'check' ? 1 : 2);
+      gl.uniform4f(gl.getUniformLocation(G.pat,'vp'), v.x,v.y,v.width,v.height);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+  }
+  gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DITHER);
+}
+function euler(q){
+  const {x,y,z,w} = q, d = 180/Math.PI;
+  const pitch = Math.asin(Math.max(-1, Math.min(1, 2*(w*x - y*z))));
+  const yaw = Math.atan2(2*(w*y + x*z), 1 - 2*(x*x + y*y));
+  const roll = Math.atan2(2*(w*z + x*y), 1 - 2*(x*x + z*z));
+  return {pitch:pitch*d, yaw:yaw*d, roll:roll*d, yawRad:yaw};
+}
+function drawScene(s, time, frame, pose, input){
+  const pos = pose.transform.position, e = euler(pose.transform.orientation);
+  if (!s.anchor) s.anchor = {x:pos.x, y:pos.y, z:pos.z, yaw:e.yawRad, deg:e.yaw};
+  const a = s.anchor;
+  // точка сцены относительно стартового взгляда: вправо, высота, вперёд
+  const place = (right, y, fwd) => [a.x + right*Math.cos(a.yaw) - fwd*Math.sin(a.yaw), y, a.z - right*Math.sin(a.yaw) - fwd*Math.cos(a.yaw)];
+  const eyeY = s.floor === 0 ? Math.max(0.9, a.y) : a.y;
+  if (s.kind === 'tracking') updateTracking(s, time, pose, pos, e);
+  else updateControllers(s, input);
+  if (time - s.lastDraw > 100){ s.lastDraw = time; s.kind === 'tracking' ? paintTracking(s, pos, e) : paintControllers(s); uploadPanel(); }
+
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0.06,0.07,0.09,1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const hands = [];
+  if (s.kind === 'controllers') for (const src of s.session.inputSources){
+    if (!src.gripSpace) continue;
+    const hp = frame.getPose(src.gripSpace, s.space);
+    if (hp) hands.push([src.handedness, hp.transform.matrix]);
+  }
+  for (const view of pose.views){
+    const v = s.layer.getViewport(view); gl.viewport(v.x,v.y,v.width,v.height);
+    const vp = mul(view.projectionMatrix, view.transform.inverse.matrix);
+    const at = (x,y,z,yaw,sx,sy,sz) => mul(vp, model(x,y,z,yaw,sx,sy,sz));
+    solid(G.grid, gl.LINES, G.gridN, at(a.x, s.floor, a.z, 0,1,1,1), [0.35,0.4,0.48]);
+    const pp = s.kind === 'tracking' ? place(-0.35, eyeY, 1.6) : place(0, eyeY, 1.3);
+    panel(at(pp[0],pp[1],pp[2], a.yaw, 1.2, 0.9, 1));
+    if (s.kind === 'tracking'){
+      const c = place(0.65, eyeY - 0.15, 1.4);
+      const colors = [[0.9,0.5,0.1],[0.2,0.6,0.9],[0.8,0.8,0.2],[0.6,0.3,0.8],[0.2,0.75,0.4],[0.85,0.25,0.3]];
+      G.faces.forEach((f,i) => solid(f, gl.TRIANGLES, 6, at(c[0],c[1],c[2], 0.5, 0.25,0.25,0.25), colors[i]));
+      solid(G.edges, gl.LINES, 24, at(c[0],c[1],c[2], 0.5, 0.252,0.252,0.252), [1,1,1]);
+      const o = place(0.65, s.floor + 0.01, 1.4);
+      [[1,0.2,0.2],[0.2,1,0.2],[0.3,0.5,1]].forEach((col,i) => solid(G.axis[i], gl.LINES, 2, at(o[0],o[1],o[2],0,1,1,1), col));
+    }
+    for (const [h, m] of hands){
+      const mm = mul(vp, mul(m, model(0,0,0,0,0.05,0.05,0.1)));
+      G.faces.forEach((f,i) => solid(f, gl.TRIANGLES, 6, mm, h === 'left' ? [0.2,0.4+i*0.1,0.95] : [0.95,0.35+i*0.08,0.2]));
+    }
+  }
+}
+
+/* ---------- Трекинг ---------- */
+function updateTracking(s, time, pose, pos, e){
+  if (pose.emulatedPosition) s.lost++;
+  if (s.last && Math.hypot(pos.x-s.last.x, pos.y-s.last.y, pos.z-s.last.z) > 0.15) s.jumps++;
+  s.last = {x:pos.x, y:pos.y, z:pos.z};
+  let yaw = e.yaw - s.anchor.deg; yaw = ((yaw + 540) % 360) - 180;
+  const val = {yaw, pitch:e.pitch, roll:e.roll, x:pos.x - s.anchor.x, y:pos.y - s.anchor.y, z:pos.z - s.anchor.z};
+  for (const k in s.range){ s.range[k][0] = Math.min(s.range[k][0], val[k]); s.range[k][1] = Math.max(s.range[k][1], val[k]); }
+  s.fpsN++;
+  if (!s.fpsT) s.fpsT = time;
+  if (time - s.fpsT >= 1000){ s.fps = s.fpsN*1000/(time - s.fpsT); s.fpsN = 0; s.fpsT = time; }
+}
+function trackingChecks(s){
+  const r = s.range, span = k => r[k][1] - r[k][0];
+  return [['Поворот влево-вправо', span('yaw') > 90], ['Вверх-вниз', span('pitch') > 50], ['Наклон к плечам', span('roll') > 30],
+    ['Движение в пространстве', Math.max(span('x'), span('y'), span('z')) > 0.25]];
+}
+function textPanel(){
+  const c = G.ctx; c.fillStyle = '#161b22'; c.fillRect(0,0,1024,768);
+  c.textBaseline = 'top';
+  return (t, x, y, color='#fff', size=38) => { c.fillStyle = color; c.font = size+'px system-ui, Arial'; c.fillText(t,x,y); };
+}
+function paintTracking(s, pos, e){
+  const w = textPanel(), f = n => (n>=0?'+':'') + n.toFixed(2), d = n => (n>=0?'+':'') + n.toFixed(0) + '°';
+  w('ТРЕКИНГ ГОЛОВЫ', 40, 30, '#8ab4ff', 48);
+  w('Положение, м:  X '+f(pos.x)+'   Y '+f(pos.y)+'   Z '+f(pos.z), 40, 110);
+  w('Поворот Y '+d(e.yaw)+'   вверх X '+d(e.pitch)+'   наклон Z '+d(e.roll), 40, 170);
+  w('Кадров в секунду: '+(s.fps ? s.fps.toFixed(0) : '…') + (s.session.frameRate ? '  (дисплей '+Math.round(s.session.frameRate)+' Гц)' : ''), 40, 230);
+  w('Скачки положения: '+s.jumps, 40, 290, s.jumps ? '#ff7b7b' : '#fff');
+  w('Кадры без позиционного трекинга: '+s.lost, 40, 350, s.lost ? '#fbbf24' : '#fff');
+  trackingChecks(s).forEach(([n,ok],i) => w((ok?'✔ ':'○ ')+n, 40, 430+i*58, ok ? '#4ade80' : '#aaa'));
+  w('Выход: B или Y', 40, 690, '#aaa', 34);
+}
+
+/* ---------- Контроллеры ---------- */
+const CTRL = {left:[['t','Курок'],['g','Grip'],['sc','Нажатие стика'],['a','X'],['b','Y'],['su','Стик вверх'],['sd','Стик вниз'],['sl','Стик влево'],['sr','Стик вправо']],
+  right:[['t','Курок'],['g','Grip'],['sc','Нажатие стика'],['a','A'],['b','B'],['su','Стик вверх'],['sd','Стик вниз'],['sl','Стик влево'],['sr','Стик вправо']]};
+function updateControllers(s, input){
+  let holding = false;
+  s.live = {};
+  for (const {gp, h, down} of input){
+    if (!CTRL[h]) continue;
+    s.found.add(h);
+    const done = s.done[h], b = gp.buttons;
+    const x = gp.axes[2] || 0, y = gp.axes[3] || 0;
+    [[0,'t'],[1,'g'],[3,'sc'],[4,'a'],[5,'b']].forEach(([i,k]) => { if (b[i] && b[i].pressed) done.add(k); });
+    if (y < -0.8) done.add('su'); if (y > 0.8) done.add('sd'); if (x < -0.8) done.add('sl'); if (x > 0.8) done.add('sr');
+    b.forEach((btn,i) => { if (i > 6 && btn.pressed) s.extra.add(h+' №'+i); });
+    if (down(0)){ const act = gp.hapticActuators && gp.hapticActuators[0]; if (act && act.pulse) act.pulse(0.6, 80)?.catch?.(()=>{}); }
+    if ((b[4] && b[4].pressed) || (b[5] && b[5].pressed)) holding = true;
+    s.live[h] = {t:b[0]?.value || 0, g:b[1]?.value || 0, x, y, now:{t:b[0]?.pressed, g:b[1]?.pressed, sc:b[3]?.pressed, a:b[4]?.pressed, b:b[5]?.pressed}};
+  }
+  if (!holding) s.hold = 0;
+  else if (!s.hold) s.hold = performance.now();
+  else if (performance.now() - s.hold > 2000) s.session.end();
+}
+function paintControllers(s){
+  const w = textPanel(), c = G.ctx;
+  ['left','right'].forEach((h,col) => {
+    const x = 40 + col*500, live = s.live[h];
+    w(h === 'left' ? 'ЛЕВЫЙ' : 'ПРАВЫЙ', x, 24, '#8ab4ff', 46);
+    w(live ? 'обнаружен' : 'НЕ ОБНАРУЖЕН', x+220, 34, live ? '#4ade80' : '#ff7b7b', 30);
+    CTRL[h].forEach(([k,n],i) => {
+      const y = 96 + i*46, ok = s.done[h].has(k), pressed = live && live.now[k];
+      if (pressed){ c.fillStyle = '#1d5fd0'; c.fillRect(x-8, y-4, 440, 44); }
+      w((ok?'✔ ':'○ ')+n, x, y, ok ? '#4ade80' : '#aaa', 32);
+    });
+    if (!live) return;
+    w('Курок', x, 528, '#aaa', 26); w('Grip', x, 568, '#aaa', 26);
+    [[live.t,530],[live.g,570]].forEach(([v,y]) => { c.fillStyle = '#000'; c.fillRect(x+90,y,160,26); c.fillStyle = '#4ade80'; c.fillRect(x+90,y,160*v,26); });
+    const cx = x+350, cy = 580;
+    c.strokeStyle = '#888'; c.lineWidth = 3; c.beginPath(); c.arc(cx,cy,60,0,7); c.stroke();
+    c.fillStyle = '#4ade80'; c.beginPath(); c.arc(cx+live.x*60, cy+live.y*60, 12, 0, 7); c.fill();
+    w('X '+live.x.toFixed(2)+'  Y '+live.y.toFixed(2), x, 616, '#aaa', 26);
+  });
+  if (s.extra.size) w('Другие кнопки: '+[...s.extra].join(', '), 40, 668, '#fbbf24', 28);
+  w('Выход: удерживать A / B / X / Y 2 секунды', 40, 714, '#aaa', 32);
+}
+
+/* ---------- Итог VR-теста на странице ---------- */
+function finish(s){
+  const box = s.errBox;
+  box.className = 'box';
+  if (s.error){ box.textContent = s.error; box.className = 'box err'; return; }
+  if (s.kind === 'display')
+    box.textContent = 'Показано паттернов: ' + (s.seen ? s.seen.size : 0) + ' из ' + PATTERNS.length + '.';
+  if (s.kind === 'pass') box.textContent = 'Режим закрыт. Если вы не видели комнату, проверьте Passthrough штатно.';
+  if (s.kind === 'tracking' && s.range){
+    box.innerHTML = trackingChecks(s).map(([n,ok]) => (ok?'✔ ':'○ ')+n).join('<br>') +
+      '<br>Скачки положения: '+s.jumps+' · Кадры без позиционного трекинга: '+s.lost +
+      '<br>Это подсказки, а не диагноз: отметьте результат сами.';
+  }
+  if (s.kind === 'controllers' && s.done){
+    box.innerHTML = ['left','right'].map(h => {
+      const name = h === 'left' ? 'Левый' : 'Правый';
+      if (!s.found.has(h)) return name + ': не обнаружен';
+      const miss = CTRL[h].filter(([k]) => !s.done[h].has(k)).map(x => x[1]);
+      return name + ': ' + (miss.length ? 'не нажато: ' + miss.join(', ') : 'все элементы сработали');
+    }).join('<br>');
+  }
+}
+// для режима дисплея ошибки и итог выводятся в отдельный блок под кнопками
+const displayBox = document.createElement('div');
+displayBox.className = 'box'; displayBox.textContent = 'VR-тест ещё не запускался.';
+$('flatDisplay').insertAdjacentElement('afterend', displayBox);
+
+$('vrDisplay').onclick = () => startXR('immersive-vr', 'display', displayBox);
+$('vrTracking').onclick = () => startXR('immersive-vr', 'tracking', $('trackingState'));
+$('vrControllers').onclick = () => startXR('immersive-vr', 'controllers', $('ctrlState'));
+$('arPass').onclick = () => startXR('immersive-ar', 'pass', $('passState'));
+
+/* ---------- Проверка окружения ---------- */
+(async function env(){
+  const yes = v => v ? '✔' : '✖';
+  let vr = false, ar = false;
+  if (navigator.xr){
+    try { vr = await navigator.xr.isSessionSupported('immersive-vr'); } catch(e) {}
+    try { ar = await navigator.xr.isSessionSupported('immersive-ar'); } catch(e) {}
+  }
+  const mic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  let offline = 'не включён: не закрывайте вкладку';
+  const show = () => $('env').innerHTML = 'Браузер: VR '+yes(vr)+' · Passthrough '+yes(ar)+' · Запись микрофона '+yes(mic)+' · Звук '+yes(!!AC)+'<br>Офлайн-копия: '+offline;
+  show();
+  if (!vr || !mic){
+    $('topWarn').classList.remove('hidden');
+    $('topWarn').textContent = (window.isSecureContext ? 'Этот браузер поддерживает не всё. ' : 'Страница открыта без HTTPS. ')
+      + 'Недоступные тесты не будут считаться пройденными. Откройте страницу в Meta Quest Browser по ссылке https://.';
+  }
+  // Необязательный файл sw.js рядом на HTTPS-хостинге позволяет открывать страницу без интернета
+  if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' in navigator){
+    try { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready.then(() => offline = '✔ сохранена, можно открывать без интернета'); show(); }
+    catch(e) {}
+  }
+})();
+render();
+</script>
+</body>
+</html>
